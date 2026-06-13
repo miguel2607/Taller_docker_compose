@@ -1,0 +1,12 @@
+# Dockerfile para ejecutar pruebas
+
+FROM maven:3.9-eclipse-temurin-17-alpine
+
+WORKDIR /app
+
+# Copiar archivos del proyecto
+COPY pom.xml .
+COPY src ./src
+
+# El comando por defecto ejecuta las pruebas
+CMD ["mvn", "test"]

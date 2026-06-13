@@ -1,0 +1,65 @@
+# docker-compose.yml - Orquestación de servicios
+
+services:
+  # Servicio de la base de datos MongoDB
+  mongodb:
+    image: mongo:7.0
+    container_name: jugadores-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_DATABASE: jugadores_futbol
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - jugadores-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Servicio de la aplicación Spring Boot
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jugadores-app
+    environment:
+      - PORT=8080
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/jugadores_futbol?authSource=admin
+    ports:
+      - "8080:8080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - jugadores-network
+
+  # Servicio para ejecutar pruebas (solo se usa con 'docker compose run')
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    environment:
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/jugadores_futbol?authSource=admin
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - jugadores-network
+    profiles:
+      - testing
+
+# Volumen para persistir los datos de MongoDB
+volumes:
+  mongodb_data:
+    driver: local
+
+# Red para comunicación entre servicios
+networks:
+  jugadores-network:
+    driver: bridge
